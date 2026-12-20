@@ -126,7 +126,7 @@ pub fn plan(cmd: &Command, s: &Snapshot) -> Result<Vec<Step>, String> {
                 return Err(format!("text is longer than {MAX_TEXT_CHARS} characters"));
             }
             let node = usable(s, target)?;
-            if !node.role.contains("TextInput") && node.role != "SearchInput" {
+            if !node.role.ends_with("Input") {
                 return Err(format!("{} {:?} is not a text field", node.role, node.name));
             }
             let mut steps = vec![vec![request(node, Action::Focus)?]];
@@ -225,6 +225,41 @@ mod tests {
         )
         .unwrap();
         assert_eq!(append.len(), 2);
+    }
+
+    #[test]
+    fn type_works_on_password_and_other_input_fields() {
+        for role in [
+            "PasswordInput",
+            "SearchInput",
+            "EmailInput",
+            "MultilineTextInput",
+        ] {
+            let node = NodeInfo {
+                id: "9".into(),
+                role: role.into(),
+                name: String::new(),
+                value: None,
+                description: None,
+                placeholder: None,
+                rect: None,
+                disabled: false,
+                checked: None,
+                selected: None,
+                expanded: None,
+                focused: false,
+                clickable: false,
+                parent: None,
+                depth: 0,
+            };
+            let s = Snapshot {
+                frame: 0,
+                zoom: 1.0,
+                nodes: vec![node],
+            };
+            let c = cmd(r#"{"action":"type","target":{"id":"9"},"text":"x"}"#);
+            assert!(plan(&c, &s).is_ok(), "{role}");
+        }
     }
 
     #[test]

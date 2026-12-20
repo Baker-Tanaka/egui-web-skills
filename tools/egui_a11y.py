@@ -319,7 +319,11 @@ def open_page(args) -> tuple[Browser, Driver]:
         c.call("Network.setCookie", {"name": name, "value": value, "url": args.url})
     c.call("Page.navigate", {"url": args.url})
     d = Driver(c, args.global_name, Path(args.out) if getattr(args, "out", None) else None)
-    d.wait_ready(args.ready_timeout)
+    try:
+        d.wait_ready(args.ready_timeout)
+    except StepError:
+        b.close()
+        raise
     return b, d
 
 
@@ -335,7 +339,10 @@ def main() -> None:
     p.add_argument("--ready-timeout", type=float, default=30)
     p.add_argument("--cookie", action="append", help="name=value, set before loading (repeatable)")
     args = p.parse_args()
-    b, d = open_page(args)
+    try:
+        b, d = open_page(args)
+    except StepError as e:
+        sys.exit(f"egui_a11y: {e}")
     try:
         if args.command == "outline":
             print(d.js("return a.outline()"))
