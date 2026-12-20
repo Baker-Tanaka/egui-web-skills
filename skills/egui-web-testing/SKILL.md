@@ -105,6 +105,8 @@ wait until `frame() >= until` before reading the result (the driver does this).
 
 ## 5. Tips
 
+- Start every script with `wait_for`: the bridge is ready on the first frame, but the app may still be
+  showing a loading or login screen while it waits for its own API calls.
 - `selected` covers buttons/tabs (egui reports it as AccessKit `toggled`); `checked` is for check boxes.
 - egui merges label text into `name` for `Label` nodes; raw `TextRun` nodes are dropped.
 - The tree only contains what was laid out this frame: scroll first (`scroll_into_view`) for long lists that
