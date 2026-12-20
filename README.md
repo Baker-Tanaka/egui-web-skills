@@ -38,6 +38,8 @@ To use the skill with Claude Code, copy or symlink `skills/egui-web-testing` int
 
 - egui / eframe 0.38. eframe's web backend does not forward AccessKit updates to the browser yet; this bridge
   reads them from egui directly through `egui::Plugin::output_hook`, and injects actions in `input_hook`.
+- Names: icon-font glyphs (Unicode Private Use Area, e.g. Phosphor or Font Awesome) are left out, so a
+  button drawn as "<icon> Save" is found by `{"name_exact": "Save"}`.
 - Commands: click, focus, type, key, scroll into view. Drag, hover and multi-touch are not covered (use real
   pointer events at the node's `rect`).
 

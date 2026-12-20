@@ -125,13 +125,34 @@ fn rect_of(node: &accesskit::Node, zoom: f64) -> Option<[f64; 4]> {
 }
 
 /// egui puts a label's text in `value`; use it as the name so `{"name": ...}` finds plain text too.
+/// Icon-font glyphs (Private Use Area) are dropped, so a button drawn as "<icon> Save" is named "Save".
 fn name_of(node: &accesskit::Node) -> String {
-    let label = node.label().unwrap_or_default().trim();
-    if label.is_empty() && node.role() == Role::Label {
-        node.value().unwrap_or_default().trim().to_owned()
+    let label = node.label().unwrap_or_default();
+    let raw = if label.trim().is_empty() && node.role() == Role::Label {
+        node.value().unwrap_or_default()
     } else {
-        label.to_owned()
+        label
+    };
+    without_icons(raw)
+}
+
+/// Is `c` in a Private Use Area (where icon fonts put their glyphs)?
+fn is_private_use(c: char) -> bool {
+    matches!(c, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{FFFFD}' | '\u{100000}'..='\u{10FFFD}')
+}
+
+fn without_icons(text: &str) -> String {
+    if !text.chars().any(is_private_use) {
+        return text.trim().to_owned();
     }
+    let kept: String = text.chars().filter(|&c| !is_private_use(c)).collect();
+    // "\u{E30C} Save" leaves a leading space; "a \u{F0001} b" keeps the single space it had
+    kept.split(' ')
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+        .trim()
+        .to_owned()
 }
 
 fn info(
@@ -328,6 +349,21 @@ pub(crate) mod tests {
     ///       │         └─ Button "保存して閉じる" (disabled)
     ///       ├─ TextInput "検索" value "rust" (focused)
     ///       └─ CheckBox "自動" checked
+    #[test]
+    fn icon_font_glyphs_are_dropped_from_names() {
+        // Icon fonts (Phosphor, Font Awesome, ...) put their glyphs in the Private Use Area.
+        // A name like "\u{E30C} 論文を探す" should read and match as "論文を探す".
+        let mut button = Node::new(Role::Button);
+        button.set_label("\u{E30C} 論文を探す");
+        assert_eq!(name_of(&button), "論文を探す");
+        let mut icon_only = Node::new(Role::Button);
+        icon_only.set_label("\u{E272}");
+        assert_eq!(name_of(&icon_only), "");
+        let mut middle = Node::new(Role::Label);
+        middle.set_value("保存 \u{F0001} して閉じる");
+        assert_eq!(name_of(&middle), "保存 して閉じる");
+    }
+
     pub(crate) fn sample() -> TreeUpdate {
         let mut root = Node::new(Role::Window);
         root.set_children(vec![NodeId(2), NodeId(5), NodeId(6), NodeId(7)]);
